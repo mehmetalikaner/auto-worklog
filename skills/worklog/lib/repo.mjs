@@ -76,9 +76,11 @@ export function repoInfo(root, opts = {}) {
 
 export function commitsBetween(root, startIso, endIso, opts = {}) {
   try {
+    // Every local branch plus HEAD (detached work), but not remote-tracking refs.
+    // The trailing "--" keeps a file named HEAD from making the revision ambiguous.
     const out = git(
       root,
-      ["log", `--since=${startIso}`, `--until=${endIso}`, "--format=%h%x09%s"],
+      ["log", "--branches", `--since=${startIso}`, `--until=${endIso}`, "--format=%h%x09%s", "HEAD", "--"],
       opts,
     );
     return out

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { findRepoRoot, repoInfo, commitsBetween, normalizePath } from "./repo.mjs";
 import { projectFor } from "./config.mjs";
@@ -19,13 +20,21 @@ const KINDS = [
   ["issue-create", /\bgh\s+issue\s+create\b/, "gh issue create"],
 ];
 
+// Like the shell, expand a bare `~` or a leading `~/` (`~\` on Windows) to the
+// home directory. `~user/...` and a `~` elsewhere in the path stay as they are.
+function expandHome(target) {
+  if (target === "~") return os.homedir();
+  if (target.startsWith("~/") || target.startsWith("~\\")) return path.join(os.homedir(), target.slice(2));
+  return target;
+}
+
 // Returns the directory a command cd's into first, or null.
 function cdTarget(command, cwd) {
   const m = /^\s*cd\s+(?:"([^"]*)"|'([^']*)'|([^\s&;|]+))\s*(?:&&|;|$)/.exec(command);
   if (!m) return null;
   const target = m[1] ?? m[2] ?? m[3];
   if (!target) return null;
-  return path.resolve(cwd || process.cwd(), target);
+  return path.resolve(cwd || process.cwd(), expandHome(target));
 }
 
 // Returns the directory a command works in: `git -C <dir>` (resolved against a
@@ -35,7 +44,7 @@ function commandDir(command, cwd) {
   const m = new RegExp(String.raw`\bgit(?:\s+(?:-c\s+[^\s&;|]+|--?[\w-]+(?:=[^\s&;|]+)?))*?\s+-C\s+${PATH_ARG}`).exec(command);
   const target = m ? m[1] ?? m[2] ?? m[3] : null;
   if (!target) return base;
-  return path.resolve(base || cwd || process.cwd(), target);
+  return path.resolve(base || cwd || process.cwd(), expandHome(target));
 }
 
 function repoRootOf(p) {

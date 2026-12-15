@@ -226,6 +226,24 @@ for (const [label, cmd] of [
   });
 }
 
+test("~\\<repo> is expanded on Windows only", () => {
+  const a = makeRepo("git@github.com:Own/alpha.git");
+  const b = homeRepo("git@github.com:Own/beta.git");
+  try {
+    const name = path.basename(b);
+    const parsed = {
+      cwd: a,
+      editedFiles: [],
+      bashCommands: [`cd ~\\${name} && git push`, `git -C ~\\${name} push`],
+      prLinks: [],
+    };
+    const expected = process.platform === "win32" ? [a, b] : [a];
+    assert.deepEqual(reposTouched(parsed).map(normalizePath), expected.map(normalizePath));
+  } finally {
+    fs.rmSync(b, { recursive: true, force: true });
+  }
+});
+
 test("a ~user path or a mid-path ~ is not expanded", () => {
   const a = makeRepo("git@github.com:Own/alpha.git");
   const parsed = {

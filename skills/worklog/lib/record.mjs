@@ -20,11 +20,14 @@ const KINDS = [
   ["issue-create", /\bgh\s+issue\s+create\b/, "gh issue create"],
 ];
 
-// Like the shell, expand a bare `~` or a leading `~/` (`~\` on Windows) to the
-// home directory. `~user/...` and a `~` elsewhere in the path stay as they are.
+// Like the shell, expand a bare `~` or a leading `~/` (`~\` on Windows only: a
+// POSIX shell reads `~\x` as `~x`, a user name) to the home directory. `~user/...` and a `~` elsewhere in the
+// path stay as they are.
 function expandHome(target) {
   if (target === "~") return os.homedir();
-  if (target.startsWith("~/") || target.startsWith("~\\")) return path.join(os.homedir(), target.slice(2));
+  if (target.startsWith("~/") || (process.platform === "win32" && target.startsWith("~\\"))) {
+    return path.join(os.homedir(), target.slice(2));
+  }
   return target;
 }
 
